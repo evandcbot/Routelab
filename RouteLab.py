@@ -1,4 +1,5 @@
 import math
+from itertools import permutations
 
 cities = [
     (12, 25),
@@ -57,23 +58,49 @@ def validateRoute(route, cities):
 
     return True
 
-
-for city in cities:
-    for i in range(len(cities)):
-        closestSortMethod = nearestNeighbor(city, cities)
-    print(f"distances: {routeLength(closestSortMethod)}")
-
-
+'full runs with starting at every city (greedy algorithm)'
 def betterNearestNeighbor(cities):
     bestDistance = float("inf")
     bestRoute = []
+
     for city in cities:
-        bestRoute = nearestNeighbor(city, cities)
-        if routeLength(bestRoute) < bestDistance:
-            bestDistance = routeLength(bestRoute)
-            bestRoute = nearestNeighbor(city, cities)
+        curRoute = nearestNeighbor(city, cities)
+        curDistance = routeLength(curRoute)
 
-    return(bestDistance)
+        if curDistance < bestDistance:
+            bestDistance = curDistance
+            bestRoute = curRoute
+
+    return bestRoute, bestDistance
+
+'brute force sort'
+def bruteForce(cities):
+    start = cities[0]
+    remainingCities = cities[1:]
+
+    'debug info'
+    routesChecked = 0
+    bestRoute = []
+    bestDistance = float("inf")
+
+    for arrangement in permutations(remainingCities):
+        routesChecked += 1
+
+        curRoute = [start] + list(arrangement)
+
+        curRouteLength = routeLength(curRoute)
+
+        if curRouteLength < bestDistance:
+            bestDistance = curRouteLength
+            bestRoute = curRoute
+
+    return bestRoute, bestDistance, routesChecked
 
 
-print(betterNearestNeighbor(cities))
+bestRoute, bestDistance, routesChecked = bruteForce(cities)
+
+print("Brute Force Route:", bestRoute)
+print("Brute Force Distance:", bestDistance)
+print("Valid Route:", validateRoute(bestRoute, cities))
+print("Routes Checked:", routesChecked)
+
