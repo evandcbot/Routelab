@@ -117,6 +117,7 @@ def twoOpt(route):
     return bestRoute, bestDistance
 
 def visualizeRoute(route, algorithmName):
+    plt.figure()
     x = []
     y = []
 
@@ -133,7 +134,7 @@ def visualizeRoute(route, algorithmName):
     plt.ylabel("Y Coordinate")
     plt.grid(True)
     plt.axis("equal")
-    plt.figure()
+
 
 
 def generateCities(numCities):
@@ -151,21 +152,55 @@ def benchmarkAlgorithm(algorithm, cities):
     elapsedTime = endTime - startTime
     return(bestRoute, bestDistance, elapsedTime)
 
+def benchmarkMultiple(cities, *algorithms):
+    results = []
+    for algorithm in algorithms:
+        algRoute, algDistance, algTime = benchmarkAlgorithm(algorithm, cities)
+        result = {
+        "Algorithm": algorithm.__name__,
+        "Route": algRoute,
+        "Distance": algDistance,
+        "Elapsed Time": algTime}
+        results.append(result)
+    return(results)
 
+'runs one algorithm before the other'
+def combineAlgorithms(cities, *args):
+    currentRoute = cities.copy()
+    currentDistance = routeLength(currentRoute)
 
+    for algorithm in args:
+        currentRoute, currentDistance = algorithm(currentRoute)
+    return currentRoute, currentDistance
+
+def printResults(results, showGraphs=False):
+    print("\nROUTELAB - BENCHMARK RESULTS")
+    print("-" * 57)
+
+    print(f"{'Algorithm':<25}{'Distance':>15}{'Time (s)':>17}")
+
+    print("-" * 57)
+
+    for result in results:
+        name = result["Algorithm"]
+        route = result["Route"]
+        distance = result["Distance"]
+        runtime = result["Elapsed Time"]
+
+        print(f"{name:<25}{distance:>15.2f}{runtime:>17.6f}")
+
+        if showGraphs:
+            visualizeRoute(route, name)
+
+    print("-" * 57)
+
+    if showGraphs:
+        plt.show()
+
+   
         
 cities = generateCities(10)
 
-gRoute, gDistance, gTime = benchmarkAlgorithm(greedy, cities)
-brRoute, bfDis, bfTime = benchmarkAlgorithm(bruteForce, cities)
-twoOptRoute, twoOptDistance, twoOptTime = benchmarkAlgorithm(twoOpt, cities)
+results = benchmarkMultiple(cities, greedy, twoOpt, bruteForce)
 
-print(f"Greedy: {gDistance:.2f} units | {gTime:.6f} seconds")
-print(f"Brute Force: {bfDis:.2f} units | {bfTime:.6f} seconds")
-print(f"twoOpt: {twoOptDistance:.2f} units | {twoOptTime:.6f} seconds")
-
-visualizeRoute(gRoute, "Greedy")
-visualizeRoute(brRoute, "Brute Force")
-visualizeRoute(twoOptRoute, "2-Opt")
-plt.show()
-
+printResults(results, True)
