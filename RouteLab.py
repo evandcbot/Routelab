@@ -1,16 +1,10 @@
 import math
+import matplotlib.pyplot as plt
 from itertools import permutations
+import random
+import time
 
-cities = [
-    (12, 25),
-    (48, 90),
-    (70, 14),
-    (20, 60),
-    (83, 45),
-    (52, 78),
-    (5, 8),
-    (91, 92)
-]
+
 'finds distance between two points'
 def distance(a,b):
     return math.dist(a,b)
@@ -59,7 +53,7 @@ def validateRoute(route, cities):
     return True
 
 'full runs with starting at every city (greedy algorithm)'
-def betterNearestNeighbor(cities):
+def greedy(cities):
     bestDistance = float("inf")
     bestRoute = []
 
@@ -94,13 +88,84 @@ def bruteForce(cities):
             bestDistance = curRouteLength
             bestRoute = curRoute
 
-    return bestRoute, bestDistance, routesChecked
+    return bestRoute, bestDistance
 
 
-bestRoute, bestDistance, routesChecked = bruteForce(cities)
+def reverseSection(route, i, j):
+    reversedRoute = route[:i]
+    reversedRoute.extend(route[i:j+1][::-1])
+    reversedRoute.extend(route[j+1:])
+    return reversedRoute
+'switches two nearest paths to see if they are closer, ex. X to ▢'
+def twoOpt(route):
+    bestRoute = route.copy()
+    bestDistance = routeLength(bestRoute)
 
-print("Brute Force Route:", bestRoute)
-print("Brute Force Distance:", bestDistance)
-print("Valid Route:", validateRoute(bestRoute, cities))
-print("Routes Checked:", routesChecked)
+    improved = True
+
+    while improved:
+        improved = False
+
+        for i in range(1, len(route) - 1):
+            for j in range(i + 1, len(route)):
+                candidateRoute = reverseSection(bestRoute, i, j)
+                candidateDistance = routeLength(candidateRoute)
+                if candidateDistance < bestDistance:
+                    bestRoute = candidateRoute
+                    bestDistance = candidateDistance
+                    improved = True
+    return bestRoute, bestDistance
+
+def visualizeRoute(route, algorithmName):
+    x = []
+    y = []
+
+
+    
+    for city in route:
+        x.append(city[0])
+        y.append(city[1])
+    x.append(route[0][0])
+    y.append(route[0][1])
+    plt.plot(x, y, marker="o")
+    plt.title(f"RouteLab - {algorithmName}")
+    plt.xlabel("X Coordinate")
+    plt.ylabel("Y Coordinate")
+    plt.grid(True)
+    plt.axis("equal")
+    plt.figure()
+
+
+def generateCities(numCities):
+    cities = set()
+    while len(cities) < numCities:
+        xCoord = random.randint(0,100)
+        yCoord = random.randint(0,100)
+        cities.add((xCoord, yCoord))
+    return list(cities)
+
+def benchmarkAlgorithm(algorithm, cities):
+    startTime = time.perf_counter()
+    bestRoute, bestDistance = algorithm(cities)
+    endTime = time.perf_counter()
+    elapsedTime = endTime - startTime
+    return(bestRoute, bestDistance, elapsedTime)
+
+
+
+        
+cities = generateCities(10)
+
+gRoute, gDistance, gTime = benchmarkAlgorithm(greedy, cities)
+brRoute, bfDis, bfTime = benchmarkAlgorithm(bruteForce, cities)
+twoOptRoute, twoOptDistance, twoOptTime = benchmarkAlgorithm(twoOpt, cities)
+
+print(f"Greedy: {gDistance:.2f} units | {gTime:.6f} seconds")
+print(f"Brute Force: {bfDis:.2f} units | {bfTime:.6f} seconds")
+print(f"twoOpt: {twoOptDistance:.2f} units | {twoOptTime:.6f} seconds")
+
+visualizeRoute(gRoute, "Greedy")
+visualizeRoute(brRoute, "Brute Force")
+visualizeRoute(twoOptRoute, "2-Opt")
+plt.show()
 
