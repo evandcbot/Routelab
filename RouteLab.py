@@ -147,7 +147,10 @@ def generateCities(numCities):
 
 def benchmarkAlgorithm(algorithm, cities):
     startTime = time.perf_counter()
-    bestRoute, bestDistance = algorithm(cities)
+    if isinstance(algorithm, tuple):
+        bestRoute, bestDistance = combineAlgorithms(cities, *algorithm)
+    else:
+        bestRoute, bestDistance = combineAlgorithms(cities, algorithm)
     endTime = time.perf_counter()
     elapsedTime = endTime - startTime
     return(bestRoute, bestDistance, elapsedTime)
@@ -157,7 +160,7 @@ def benchmarkMultiple(cities, *algorithms):
     for algorithm in algorithms:
         algRoute, algDistance, algTime = benchmarkAlgorithm(algorithm, cities)
         result = {
-        "Algorithm": algorithm.__name__,
+        "Algorithm": getAlgorithmName(algorithm),
         "Route": algRoute,
         "Distance": algDistance,
         "Elapsed Time": algTime}
@@ -172,6 +175,17 @@ def combineAlgorithms(cities, *args):
     for algorithm in args:
         currentRoute, currentDistance = algorithm(currentRoute)
     return currentRoute, currentDistance
+
+'needed so that when inputing combined alg into benchmark mutlple it still reads correctly'
+def getAlgorithmName(algorithm):
+    if isinstance(algorithm, tuple):
+        names = []
+
+        for function in algorithm:
+            names.append(function.__name__)
+        return(" + ".join(names))
+    else:
+        return(algorithm.__name__)
 
 def printResults(results, showGraphs=False):
     print("\nROUTELAB - BENCHMARK RESULTS")
@@ -197,10 +211,47 @@ def printResults(results, showGraphs=False):
     if showGraphs:
         plt.show()
 
-   
+def runExperiments(cityCounts, numTrials, *algorithms):
+    results = []
+    for cityCount in cityCounts:
+        for trial in range(1, numTrials + 1):
+            cities = generateCities(cityCount)
+            for result in benchmarkMultiple(cities, *algorithms):
+                result["City Count"] = cityCount
+                result["Trial Number"] = trial
+                results.append(result)
+    return(results)
+
+def calculateAverages(results):
+    groupedResults = {}
+    averages = []
+    for result in results:
+        groupedResults["City Count", "Algorithm Name"]
+        if key not in groupedResults:
+            groupedResults[key] = []
+
+        groupedResults[key].apped(result)
+
+    for key, group in groupedResults.item():
+        totalDistance = 0
+        totalTime = 0
+
+        for result in group:
+            totalDistance += distance
+            totalTime += elapsedTime
+
+        averageDistance = totalDistance / groupedResults["City Count"]
+        averageTime = totalTime / groupedResults["City Count"]
+
         
-cities = generateCities(10)
 
-results = benchmarkMultiple(cities, greedy, twoOpt, bruteForce)
+results = runExperiments(
+    [10, 25, 50],
+    5,
+    greedy,
+    twoOpt,
+    (greedy, twoOpt)
+)
 
+print(len(results))
 printResults(results, True)
